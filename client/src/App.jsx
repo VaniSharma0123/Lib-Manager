@@ -18,7 +18,6 @@ export default function App() {
   const [active, setActive] = useState('dashboard');
   const [authView, setAuthView] = useState('login');
   const [currentUser, setCurrentUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
@@ -41,10 +40,7 @@ export default function App() {
   const role = currentUser?.role || 'member';
 
   useEffect(() => {
-    api('/auth/me')
-      .then((user) => setCurrentUser(user))
-      .catch(() => setCurrentUser(null))
-      .finally(() => setAuthLoading(false));
+    api('/auth/logout', { method: 'POST' }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -323,10 +319,6 @@ export default function App() {
     setActive('dashboard');
     setAuthView('login');
   };
-
-  if (authLoading) {
-    return <main className="auth-loading">Loading library...</main>;
-  }
 
   if (!currentUser) {
     if (authView === 'signup') {
