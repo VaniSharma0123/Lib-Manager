@@ -43,10 +43,10 @@ export const updateProfile = async (req, res, next) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
     if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required.' });
     if (await User.exists({ email: email.toLowerCase() })) return res.status(409).json({ message: 'Email is already registered.' });
-    const user = await User.create({ name, email, password, role: role === 'librarian' ? 'librarian' : 'member' });
+    const user = await User.create({ name, email, password, role: 'member' });
     req.logIn(user, (error) => error ? next(error) : res.status(201).json({ id: user.id, name: user.name, email: user.email, role: user.role }));
   } catch (error) {
     next(error);

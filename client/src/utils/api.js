@@ -1,5 +1,6 @@
 export async function api(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
+  const apiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  const response = await fetch(`${apiUrl}/api${path}`, {
     credentials: 'include',
     ...options,
     headers: options.body instanceof FormData ? options.headers : {

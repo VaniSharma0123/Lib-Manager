@@ -4,6 +4,7 @@ import session from 'express-session';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import MongoStore from 'connect-mongo';
 import passport from './passport-config.js';
 import authRouter from './routes/authRouter.js';
 import authorRouter from './routes/authorRouter.js';
@@ -19,6 +20,7 @@ import Book from './models/book.js';
 import Borrowal from './models/borrowal.js';
 
 const app = express();
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 const configuredClientOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
 app.use(cors({
   origin(origin, callback) {
@@ -31,13 +33,25 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'library-development-secret',
+  secret: process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production'
+    ? (() => { throw new Error('SESSION_SECRET is required in production.'); })()
+    : 'library-development-secret'),
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false, httpOnly: true, sameSite: 'lax' }
+  store: process.env.MONGODB_URI
+    ? MongoStore.create({ mongoUrl: process.env.MONGODB_URI, collectionName: 'sessions' })
+    : undefined,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
 }));
 app.use(passport.initialize());
 app.use(passport.session());
+
+app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
 app.use('/api/auth', authRouter);
 app.use('/api/books', bookRouter);
@@ -56,6 +70,10 @@ app.use((error, req, res, next) => {
 
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/library';
+
+if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+  throw new Error('MONGODB_URI is required in production.');
+}
 
 async function seedLibrary() {
   const demoAccounts = [
@@ -137,7 +155,7 @@ async function seedLibrary() {
 
 mongoose.connect(mongoUri)
   .then(async () => {
-    await seedLibrary();
+    if (process.env.NODE_ENV !== 'production') await seedLibrary();
     app.listen(port, () => console.log(`Library server listening on port ${port}`));
   })
   .catch((error) => {
