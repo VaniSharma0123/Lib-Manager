@@ -69,11 +69,9 @@ app.use((error, req, res, next) => {
 });
 
 const port = process.env.PORT || 5000;
-const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/library';
+const mongoUri = process.env.MONGODB_URI;
 
-if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
-  throw new Error('MONGODB_URI is required in production.');
-}
+if (!mongoUri) throw new Error('MONGODB_URI is required.');
 
 async function seedLibrary() {
   const demoAccounts = [
