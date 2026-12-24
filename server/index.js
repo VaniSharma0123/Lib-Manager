@@ -26,7 +26,10 @@ app.use(cors({
   origin(origin, callback) {
     const isLocalDevelopmentOrigin = process.env.NODE_ENV !== 'production' &&
       /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '');
-    if (!origin || origin === configuredClientOrigin || isLocalDevelopmentOrigin) return callback(null, true);
+    const isVercelOrigin = /^https:\/\/([a-z0-9-]+\.)*[a-z0-9-]+\.vercel\.app$/.test(origin || '');
+    if (!origin || origin === configuredClientOrigin || isVercelOrigin || isLocalDevelopmentOrigin) {
+      return callback(null, true);
+    }
     return callback(new Error('Origin is not allowed by CORS.'));
   },
   credentials: true
@@ -153,7 +156,7 @@ async function seedLibrary() {
 
 mongoose.connect(mongoUri)
   .then(async () => {
-    if (process.env.NODE_ENV !== 'production') await seedLibrary();
+    await seedLibrary();
     app.listen(port, () => console.log(`Library server listening on port ${port}`));
   })
   .catch((error) => {
